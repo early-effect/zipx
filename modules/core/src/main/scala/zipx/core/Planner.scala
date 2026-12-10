@@ -57,15 +57,35 @@ object Planner:
           .flatMap(node => jobIdsForGraph(capability, node))
           .distinct
           .sorted
-        if collapsesGraph(mode, capability, graph) then List(capability.name.asJobId)
+        if collapsesGraph(mode, capability, graph, config) then List(capability.name.asJobId)
         else expanded
 
   /** Same predicate the Graph emitter uses before calling [[graphMatrixJobs]]. */
-  private def collapsesGraph(mode: MatrixCollapse, capability: Capability, graph: ModuleGraph): Boolean =
+  private def collapsesGraph(
+      mode: MatrixCollapse,
+      capability: Capability,
+      graph: ModuleGraph,
+      config: PlanConfig,
+  ): Boolean =
     mode match
-      case MatrixCollapse.Off                            => false
-      case MatrixCollapse.Auto                           => MatrixCollapse.graphCollapseFeasible(capability, graph)
+      case MatrixCollapse.Off  => false
+      case MatrixCollapse.Auto =>
+        MatrixCollapse.graphCollapseFeasible(capability, graph) &&
+        !environmentAdmissionBlocks(capability, graph, config)
       case MatrixCollapse.Strict | MatrixCollapse.Coarse => true
+
+  /** A collapsed matrix binds `environment:` on every leg, and the job `if` cannot read `matrix`. GitHub asks for that
+    * Environment's approval before steps run, so a leg the affected set skips would still wait for reviewers. Auto
+    * expands. Strict and Coarse fail generate.
+    */
+  private def environmentAdmissionBlocks(
+      capability: Capability,
+      graph: ModuleGraph,
+      config: PlanConfig,
+  ): Boolean =
+    config.affected == AffectedMode.AffectedOnPR &&
+      affectedGated(capability, config) &&
+      graph.nodes.filter(capability.participates).flatMap(capability.targets).exists(_.environment.isDefined)
 
   /** Same soft-fail predicate Aggregate / Layer use for target collapse under Auto. */
   private def collapsesTargetFanOut(mode: MatrixCollapse, targets: List[Target]): Boolean =
@@ -1248,22 +1268,21 @@ object Planner:
           pipeline,
         )
       yield job
-    MatrixCollapse.effective(capability, config) match
-      case MatrixCollapse.Off                                                              => perModule
-      case MatrixCollapse.Auto if !MatrixCollapse.graphCollapseFeasible(capability, graph) => perModule
-      case collapse                                                                        =>
-        graphMatrixJobs(
-          capability,
-          graph,
-          config,
-          usesAffected,
-          byName,
-          usesVerifyGate,
-          usesVerifyRollup,
-          affectedGatedNames,
-          collapse,
-          pipeline,
-        )
+    val mode = MatrixCollapse.effective(capability, config)
+    if !collapsesGraph(mode, capability, graph, config) then perModule
+    else
+      graphMatrixJobs(
+        capability,
+        graph,
+        config,
+        usesAffected,
+        byName,
+        usesVerifyGate,
+        usesVerifyRollup,
+        affectedGatedNames,
+        mode,
+        pipeline,
+      )
 
   private def graphMatrixJobs(
       capability: Capability,
@@ -1279,6 +1298,14 @@ object Planner:
   ): List[(JobId, Job)] =
     val nodes = participants(capability, graph)
     if nodes.isEmpty then Nil
+    else if (mode == MatrixCollapse.Strict || mode == MatrixCollapse.Coarse) &&
+      environmentAdmissionBlocks(capability, graph, config)
+    then
+      sys.error(
+        s"zipx: capability '${capability.name}' binds a GitHub Environment and can skip per module. " +
+          "A matrix job's environment is checked before its steps, and the job if cannot read matrix, so a skipped " +
+          "leg still waits for approval. Use MatrixCollapse.Off so each module and target is its own job."
+      )
     else
       val fannedSample = fannedTargets(capability, nodes.head)
       val foldTargets  = fannedSample.nonEmpty

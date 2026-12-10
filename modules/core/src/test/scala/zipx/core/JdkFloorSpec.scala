@@ -40,6 +40,18 @@ object JdkFloorSpec extends ZIOSpecDefault:
         !safe(Vendor.Temurin, "21.0.13+9"),
       )
     },
+    test("a later Zulu patch is fixed after the build counter resets") {
+      assertTrue(
+        safe(Vendor.Zulu, "25.0.5.1+2"),
+        safe(Vendor.Zulu, "21.0.13.1+2"),
+        safe(Vendor.Zulu, "27.0.1.1+4"),
+        !safe(Vendor.Zulu, "25.0.5.0+2"),
+        !safe(Vendor.Temurin, "25.0.5.1+2"),
+        !safe(Vendor.Temurin, "21.0.13.1+2"),
+        !safe(Vendor.OpenJdk, "25.0.5.1+2"),
+        !safe(Vendor.Zulu, "27.0.1+99"),
+      )
+    },
     test("OpenJDK is safe at the extra component, and a bare update is not") {
       val vendors = List(Vendor.Zulu, Vendor.Temurin, Vendor.OpenJdk)
       assertTrue(

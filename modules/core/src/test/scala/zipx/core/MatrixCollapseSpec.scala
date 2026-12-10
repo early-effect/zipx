@@ -14,6 +14,9 @@ object MatrixCollapseSpec extends ZIOSpecDefault:
     verifyCleanLabel = None,
   )
 
+  private val affectedDeployOn =
+    baseConfig.copy(affected = AffectedMode.AffectedOnPR, affectedDeploy = true)
+
   private val independentDocker = GraphFixture(
     List(
       ModuleNode(ModuleId("api"), docker = true, crossScalaVersions = List(scala3)),
@@ -511,6 +514,101 @@ object MatrixCollapseSpec extends ZIOSpecDefault:
             val off = Planner.plan(independentDocker, List(deployAgg(targets, MatrixCollapse.Off)), baseConfig)
             val on  = Planner.plan(independentDocker, List(deployAgg(targets, mode)), baseConfig)
             assertTrue(deployJobCount(off) == targets.size, deployJobCount(on) == 1)
+        }
+      },
+    ),
+    suite("environment admission")(
+      test("Auto expands an affected Graph deploy that binds an Environment") {
+        val targets = List(
+          Target(
+            TargetName("stg"),
+            environment = Some("STG_AWS_BATCH_WORKER"),
+            env = Map("TIER" -> EnvValue.plain("stg")),
+          ),
+          Target(
+            TargetName("prd"),
+            environment = Some("PRD_AWS_BATCH_WORKER"),
+            env = Map("TIER" -> EnvValue.plain("prd")),
+          ),
+        )
+        val on  = affectedDeployOn
+        val cap = deployGraph(targets, MatrixCollapse.Auto)
+        val wf  = Planner.plan(independentDocker, List(cap), on)
+        val api = wf.jobs("deploy-api-prd")
+        val ids = Planner.allJobIds(cap, independentDocker, on).map(id => id: String).sorted
+        assertTrue(
+          deployJobCount(wf) == 6,
+          !wf.jobs.contains("deploy"),
+          api.environment.map(_.name).contains("PRD_AWS_BATCH_WORKER"),
+          api.`if`.exists(c => c.contains("'api'") && !c.contains("!= '[]'") && !c.contains("matrix.")),
+          wf.jobs("deploy-web-stg").environment.map(_.name).contains("STG_AWS_BATCH_WORKER"),
+          ids == wf.jobs.keys.filter(_.startsWith("deploy")).toList.sorted,
+        )
+      },
+      test("Auto still collapses that deploy when affected deploy is off") {
+        val targets = List(
+          Target(
+            TargetName("stg"),
+            environment = Some("STG_AWS_BATCH_WORKER"),
+            env = Map("TIER" -> EnvValue.plain("stg")),
+          ),
+          Target(
+            TargetName("prd"),
+            environment = Some("PRD_AWS_BATCH_WORKER"),
+            env = Map("TIER" -> EnvValue.plain("prd")),
+          ),
+        )
+        val cfg = baseConfig.copy(affected = AffectedMode.AffectedOnPR, affectedDeploy = false)
+        val wf  = Planner.plan(independentDocker, List(deployGraph(targets, MatrixCollapse.Auto)), cfg)
+        val job = wf.jobs("deploy")
+        assertTrue(
+          deployJobCount(wf) == 1,
+          job.strategy.exists(_.include.sizeIs == 6),
+          job.environment.map(_.name).contains("${{ matrix.environment }}"),
+          job.`if`.forall(!_.contains("matrix.")),
+        )
+      },
+      test("Strict and Coarse refuse to collapse an affected Environment deploy") {
+        check(Gen.elements(MatrixCollapse.Strict, MatrixCollapse.Coarse), gIncludeTargets) { (mode, targets) =>
+          val result = tryPlan(independentDocker, List(deployGraph(targets, mode)), affectedDeployOn)
+          assertTrue(result.swap.exists(err => err.contains("approval") && err.contains("MatrixCollapse.Off")))
+        }
+      },
+      test("an affected Environment job names its module in the job if") {
+        check(gIncludeTargets, Gen.elements(MatrixCollapse.Auto, MatrixCollapse.Off)) { (targets, mode) =>
+          val cap   = deployGraph(targets, mode)
+          val wf    = Planner.plan(independentDocker, List(cap), affectedDeployOn)
+          val jobs  = wf.jobs.filter((id, job) => id.startsWith("deploy") && job.environment.isDefined)
+          val ids   = Planner.allJobIds(cap, independentDocker, affectedDeployOn).map(id => id: String).sorted
+          val names = List("api", "web", "batch")
+          assertTrue(
+            jobs.size == names.size * targets.size,
+            jobs.keys.toList.sorted == ids,
+            jobs.forall { (id, job) =>
+              val cond   = job.`if`.getOrElse("")
+              val module = names.find(m => id.contains(s"-$m-"))
+              module.exists(m => cond.contains(s"'$m'")) &&
+              !cond.contains("matrix.") &&
+              !cond.contains("!= '[]'") &&
+              job.environment.exists(env => !env.name.contains("matrix."))
+            },
+          )
+        }
+      },
+      test("Aggregate Include still collapses when affected deploy is on") {
+        check(gIncludeTargets) { targets =>
+          val wf = Planner.plan(independentDocker, List(deployAgg(targets, MatrixCollapse.Auto)), affectedDeployOn)
+          assertTrue(
+            deployJobCount(wf) == 1,
+            wf.jobs("deploy").environment.map(_.name).contains("${{ matrix.environment }}"),
+          )
+        }
+      },
+      test("Layer Simple targets still collapse per wave when affected deploy is on") {
+        check(gSimpleTargets) { targets =>
+          val waves = orderedDocker.subsetLayers(_.docker).size
+          val wf    = Planner.plan(orderedDocker, List(deployLayer(targets, MatrixCollapse.Auto)), affectedDeployOn)
+          assertTrue(wf.jobs.keys.count(_.startsWith("deploy-L")) == waves)
         }
       },
     ),

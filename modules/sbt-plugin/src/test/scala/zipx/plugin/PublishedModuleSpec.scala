@@ -44,7 +44,7 @@ object PublishedModuleSpec extends ZIOSpecDefault:
       assertTrue(PublishedModule.artifactId(plugin, Some(scala3)) == "sbt-ascent-preview_sbt2_3")
     },
     test("PublishedNames matches CrossVersion for JVM, Scala.js, Native, and an sbt plugin") {
-      val crossing = CatalogCrossing.of("3.9.0", "2.1.0-RC1")
+      val crossing = CatalogCrossing.of("3.9.0", "2.1.2")
       val lib      = Lib("rocks.earlyeffect", "heddle", "0.1.0")
       val fromSbt  = List("jvm", "sjs1", "native0.5").map { platform =>
         val id = ModuleID("rocks.earlyeffect", "heddle", "0.1.0")

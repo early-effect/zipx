@@ -8,7 +8,9 @@ import scala.collection.immutable.ListMap
   *
   *   - [[MatrixCollapse.Off]]: one job per Graph module, one Aggregate/Layer job per target.
   *   - [[MatrixCollapse.Auto]] (default): collapse when legs are structurally safe (simple matrix or `matrix.include`);
-  *     otherwise emit expanded jobs without failing generate.
+  *     otherwise emit expanded jobs without failing generate. A Graph capability that binds a GitHub Environment and
+  *     can skip per module stays expanded: the job `if` cannot read `matrix`, and GitHub asks for that Environment's
+  *     approval before steps run. Strict and Coarse fail generate in that case. Aggregate and Layer still collapse.
   *   - [[MatrixCollapse.Strict]]: collapse only when legs are independent and isomorphic; otherwise generate fails.
   *   - [[MatrixCollapse.Coarse]]: collapse even when that drops Graph same-capability `needs` (GHA cannot express
   *     per-leg needs); still errors on non-isomorphic templates.
