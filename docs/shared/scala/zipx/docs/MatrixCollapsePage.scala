@@ -423,6 +423,13 @@ Default is **Auto**. Modes:
 | **Strict** | Collapse only when legs are independent and isomorphic; else generate fails |
 | **Coarse** | May drop Graph `needs` between modules of the **same capability** (GHA cannot do per-leg needs); still errors if templates diverge |
 
+Auto will not fold a Graph capability that binds a GitHub Environment while that capability can skip per module
+(`zipxAffectedDeploy`, and Publish or Verify under their affected flags). GitHub checks `environment:` before steps,
+and a job `if` cannot read `matrix`, so a skipped leg would still wait for approval. Those legs stay one job per
+module and target. The required check renames from `deploy-workers` to `deploy-workers-<module>-<target>`. Strict
+and Coarse fail generate rather than collapse that shape. Aggregate and Layer deploys still collapse: the cell that
+starts runs the joined command.
+
 Cascade: `Capability.withMatrixCollapse` wins over `zipxMatrixCollapse` plan map, else **Auto**.
 """,
     section("Actions graph")(

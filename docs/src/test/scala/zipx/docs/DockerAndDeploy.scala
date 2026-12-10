@@ -76,6 +76,11 @@ The rule of thumb, because getting it backwards is expensive:
 | Registries for **one** image | `withSharedTargets` (`TargetFanOut.SharedJob`) | `Docker / publish` builds once and pushes every `dockerAliases` entry, so N registries is one job |
 | Deploy **environments** | `withTargets` (`TargetFanOut.JobPerTarget`, the default) | Each really is a separate job: its own approval, its own `environment:`, its own `if:` |
 
+`MatrixCollapse.Auto` keeps that second row when the deploy can skip per module. It does not fold those jobs into one
+matrix: the matrix would bind every Environment up front, and GitHub asks for approval before the step `if` can see
+that the module was not affected. Strict and Coarse refuse to generate that fold. An Aggregate or Layer deploy still
+collapses, because the job that starts runs the joined command.
+
 `targets` multiplies jobs. That is right for the second row and wrong for the first: 6 registries across 8 images is
 **48** jobs under `JobPerTarget` and 8 under `SharedJob`, and the 48 each rebuild the same image, so nothing guarantees
 the registries hold identical bytes. One build pushed N times does guarantee it.
