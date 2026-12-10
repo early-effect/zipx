@@ -14,9 +14,10 @@ the re-encodings JDK-8395142 generates, so zipx does not append fingerprints and
 
 The check is a version floor, and the build number is per vendor. Zulu `25.0.5+8` is the fixed build. Temurin
 `25.0.5+8` is the October CPU, built from the OpenJDK tag that does not contain the fix. The same digits are not the
-same binary. Oracle and other OpenJDK builds are fixed at the extra component (`25.0.5.0.2`, `21.0.13.0.2`). A major
-below 21 is refused for every vendor. A major with no line (22, 23, 24, 26) is refused. JDK 27 is safe only at
-`27.0.1.0.2`.
+same binary. Azul's next patch resets that build counter, so Zulu `25.0.5.1+2`, `21.0.13.1+2`, and `27.0.1.1+4` are
+fixed builds. Temurin at those strings stays refused. Oracle and other OpenJDK builds are fixed at the extra component
+(`25.0.5.0.2`, `21.0.13.0.2`). A major below 21 is refused for every vendor. A major with no line (22, 23, 24, 26) is
+refused. JDK 27 is safe at `27.0.1.0.2`, and at the later Zulu patch.
 
 | Vendor | JDK 21 | JDK 25 |
 | --- | --- | --- |

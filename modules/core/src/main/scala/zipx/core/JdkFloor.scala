@@ -7,8 +7,9 @@ import scala.jdk.OptionConverters.*
 
 /** Whether a JDK is a fixed build of the compromised trust store.
   *
-  * A `+build` counts only for Zulu. Every other vendor needs the OpenJDK extra component, or a later update. A feature
-  * below the minimum is refused before that check. A feature with no line is unsupported, not safe.
+  * A `+build` counts only for Zulu, and so does a later Zulu patch of that update: Azul resets `+build` on the next
+  * patch (`25.0.5+8`, then `25.0.5.1+2`). Every other vendor needs the OpenJDK extra component, or a later update. A
+  * feature below the minimum is refused before that check. A feature with no line is unsupported, not safe.
   */
 object JdkFloor:
 
@@ -40,6 +41,7 @@ object JdkFloor:
   final case class Release(numbers: List[Int], build: Option[Int]):
     def feature: Option[Int] = numbers.lift(0)
     def update: Int          = numbers.lift(2).getOrElse(0)
+    def patch: Int           = numbers.lift(3).getOrElse(0)
     def extra: Int           = numbers.lift(4).getOrElse(0)
 
     def render: String =
@@ -48,7 +50,7 @@ object JdkFloor:
   end Release
 
   /** `vulnerableUpdate` is the affected update. A later update is safe. The same update is safe with OpenJDK extra
-    * component `openJdkExtra`, or, for Zulu only, a `+build` at least `zuluBuild`.
+    * component `openJdkExtra`, or, for Zulu only, a `+build` at least `zuluBuild` or a later patch of that update.
     */
   final case class Line(
       feature: Int,
@@ -108,6 +110,8 @@ object JdkFloor:
     else if release.update < line.vulnerableUpdate then false
     else
       val respin = release.extra >= line.openJdkExtra
-      val zulu   = vendor == Vendor.Zulu && line.zuluBuild.exists(floor => release.build.exists(_ >= floor))
+      val zulu   = vendor == Vendor.Zulu && (
+        release.patch >= 1 || line.zuluBuild.exists(floor => release.build.exists(_ >= floor))
+      )
       respin || zulu
 end JdkFloor
