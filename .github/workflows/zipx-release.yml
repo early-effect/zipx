@@ -44,7 +44,7 @@ jobs:
           sbt-disk-cache: "false"
           cache-mode: restore
           purge: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'purge') }}
-          cache-epoch: bc5fc1e627f2bb64
+          cache-epoch: "44269c80b954810f"
       - name: Tag is on the default branch
         if: github.event_name == 'push'
         run: |

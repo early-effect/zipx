@@ -15,7 +15,7 @@ object SbtImageWorkflow:
       case Some(image) =>
         val decorated = workflow.jobs.map { (id, job) =>
           if id == EnvImageJob || !runsSbt(job) then id -> job
-          else id                                       -> decorate(job, image)
+          else id                                       -> decorate(job, image, workflow.permissions)
         }
         val jobs = image.derivedTag match
           case Some(tag)
@@ -69,7 +69,7 @@ object SbtImageWorkflow:
   private def isSbt(script: String): Boolean =
     script.contains("sbt ") || script.contains("\nsbt ") || script.endsWith("sbt")
 
-  private def decorate(job: Job, plan: SbtImagePlan): Job =
+  private def decorate(job: Job, plan: SbtImagePlan, workflowPermissions: Map[String, String]): Job =
     val image =
       if plan.dockerfile.isDefined then s"$${{ needs.$EnvImageJob.outputs.image }}"
       else plan.upstream
@@ -81,19 +81,25 @@ object SbtImageWorkflow:
       container = job.container.orElse(Some(image)),
       containerOptions = job.containerOptions.orElse(Option.when(socket)(SbtImage.SocketOptions)),
       needs = needs,
-      permissions = pullPermissions(job.permissions, plan.dockerfile.isDefined),
+      permissions = pullPermissions(job.permissions, workflowPermissions, plan.dockerfile.isDefined),
       env = SbtImage.homeEnv(
         SbtImage.overlayEnv(job.env, plan.layerEnv).fold(err => sys.error(err.message), identity),
         plan.cacheHome,
       ),
     )
 
-  /** A job that already sets permissions does not inherit the repo token, so a private env image is denied. A job with
-    * no permissions block keeps inheriting that token.
+  /** A private env image is pulled with the job token before any step runs. Effective permissions are the job block,
+    * else the workflow block, else the repo default. A non-empty effective set that omits `packages` cannot pull, so
+    * that set is written on the job with `packages: read`. An empty effective set still inherits the repo token.
     */
-  private def pullPermissions(permissions: Map[String, String], derived: Boolean): Map[String, String] =
-    if !derived || permissions.isEmpty || permissions.contains("packages") then permissions
-    else permissions + ("packages" -> "read")
+  private def pullPermissions(
+      job: Map[String, String],
+      workflow: Map[String, String],
+      derived: Boolean,
+  ): Map[String, String] =
+    val effective = if job.nonEmpty then job else workflow
+    if !derived || effective.isEmpty || effective.contains("packages") then job
+    else effective + ("packages" -> "read")
 
   private def publishesImages(job: Job): Boolean =
     val name = job.name.getOrElse("")

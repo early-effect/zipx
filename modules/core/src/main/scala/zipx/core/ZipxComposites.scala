@@ -21,7 +21,6 @@ object ZipxComposites:
   val SbtSetupRef: ActionRef = ActionRef("./.github/actions/zipx-sbt-setup")
   val AwsLoginRef: ActionRef = ActionRef("./.github/actions/zipx-aws-login")
 
-  /** `actions/setup-java` distribution. Zulu has a fixed build. Temurin's matching version string does not. */
   val JdkDistribution: String = "zulu"
 
   private def input(name: String): String = s"$${{ inputs.$name }}"
