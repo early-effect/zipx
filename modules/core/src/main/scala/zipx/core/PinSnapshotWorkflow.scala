@@ -13,8 +13,8 @@ object PinSnapshotWorkflow:
       javaVersion: String,
       runnerOs: String,
       pushBranches: List[String],
+      jdkDistribution: JdkDistribution,
       sbtImage: Option[SbtImagePlan] = None,
-      jdkDistribution: JdkDistribution = PlanConfig.DefaultJdkDistribution,
   ): Workflow =
     SbtImageWorkflow.use(
       Workflow(
@@ -42,10 +42,10 @@ object PinSnapshotWorkflow:
       javaVersion: String,
       runnerOs: String,
       pushBranches: List[String],
+      jdkDistribution: JdkDistribution,
       sbtImage: Option[SbtImagePlan] = None,
-      jdkDistribution: JdkDistribution = PlanConfig.DefaultJdkDistribution,
   ): Either[String, String] =
     Render
-      .render(plan(pins, javaVersion, runnerOs, pushBranches, sbtImage, jdkDistribution))
+      .render(plan(pins, javaVersion, runnerOs, pushBranches, jdkDistribution, sbtImage))
       .map(ActionPinFile.annotateUses(_, pins))
 end PinSnapshotWorkflow

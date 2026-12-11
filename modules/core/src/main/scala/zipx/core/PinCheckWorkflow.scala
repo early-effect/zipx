@@ -22,11 +22,11 @@ object PinCheckWorkflow:
       javaVersion: String,
       runnerOs: String,
       hasUpdate: Boolean,
+      jdkDistribution: JdkDistribution,
       schedule: Cron = DefaultSchedule,
       lookup: RegistryCredentials = RegistryCredentials.Anonymous,
       readPackages: Boolean = false,
       sbtImage: Option[SbtImagePlan] = None,
-      jdkDistribution: JdkDistribution = PlanConfig.DefaultJdkDistribution,
   ): Workflow =
     val checkout =
       if hasUpdate then
@@ -81,15 +81,15 @@ object PinCheckWorkflow:
       javaVersion: String,
       runnerOs: String,
       hasUpdate: Boolean,
+      jdkDistribution: JdkDistribution,
       schedule: Cron = DefaultSchedule,
       lookup: RegistryCredentials = RegistryCredentials.Anonymous,
       readPackages: Boolean = false,
       sbtImage: Option[SbtImagePlan] = None,
-      jdkDistribution: JdkDistribution = PlanConfig.DefaultJdkDistribution,
   ): Either[String, String] =
     Render
       .render(
-        plan(pins, javaVersion, runnerOs, hasUpdate, schedule, lookup, readPackages, sbtImage, jdkDistribution)
+        plan(pins, javaVersion, runnerOs, hasUpdate, jdkDistribution, schedule, lookup, readPackages, sbtImage)
       )
       .map(ActionPinFile.annotateUses(_, pins))
 

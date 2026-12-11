@@ -31,7 +31,7 @@ object SbtImageWorkflow:
       runnerOs: String,
       suffix: String,
       plan: Option[SbtImagePlan],
-      jdkDistribution: JdkDistribution = PlanConfig.DefaultJdkDistribution,
+      jdkDistribution: JdkDistribution,
   ): List[Step] =
     plan match
       case None =>
@@ -39,7 +39,7 @@ object SbtImageWorkflow:
           Step(
             name = Some("Setup JDK"),
             uses = Some(pins.setupJava),
-            `with` = ListMap("distribution" -> jdkDistribution, "java-version" -> javaVersion),
+            `with` = ZipxComposites.setupJavaWith(jdkDistribution.setupJava, javaVersion),
           ),
           Step(uses = Some(pins.setupSbt)),
         )

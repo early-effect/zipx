@@ -1,6 +1,6 @@
 package zipx.agent
 
-import zipx.core.{CloudAgent, EnvValue, Pin, PinFeed, SbtCommand, SbtImage, SbtImagePlan}
+import zipx.core.{CloudAgent, EnvValue, JdkDistribution, Pin, PinFeed, SbtCommand, SbtImage, SbtImagePlan}
 
 /** `zipxAgentEnv := ZipxAgentEnv.cursor(docker = true)`. Cursor is the first renderer. The data it draws from is the
   * build's JDK file, rehydrate command, secret env names, and the agent catalog pins.
@@ -23,6 +23,7 @@ object ZipxAgentEnv:
       rehydrate: SbtCommand,
       env: Map[String, EnvValue],
       pins: Seq[Pin],
+      jdk: JdkDistribution,
       image: Option[SbtImagePlan] = None,
   ): Either[String, AgentFiles] =
     for
@@ -31,12 +32,12 @@ object ZipxAgentEnv:
         case Some(plan) =>
           for
             toolchain <- agentImage(plan, env, pins, agent.docker)
-            files     <- CursorEnv.render(AgentEnv(agent.docker, rehydrate, secrets, None, Some(toolchain)))
+            files     <- CursorEnv.render(AgentEnv(agent.docker, rehydrate, secrets, jdk, None, Some(toolchain)))
           yield files
         case None =>
           for
             resolved <- AgentPins.resolve(pins)
-            files    <- CursorEnv.render(AgentEnv(agent.docker, rehydrate, secrets, Some(resolved), None))
+            files    <- CursorEnv.render(AgentEnv(agent.docker, rehydrate, secrets, jdk, Some(resolved), None))
           yield files
     yield rendered
 

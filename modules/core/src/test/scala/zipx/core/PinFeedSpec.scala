@@ -340,7 +340,8 @@ object PinFeedSpec extends ZIOSpecDefault:
       },
       test("check companion always has a schedule, dispatch, and checkout before sbt") {
         check(Gen.boolean) { hasUpdate =>
-          val yaml       = PinCheckWorkflow.render(ActionPins.Defaults, "21", "ubuntu-latest", hasUpdate).yaml
+          val yaml =
+            PinCheckWorkflow.render(ActionPins.Defaults, "21", "ubuntu-latest", hasUpdate, JdkDistribution.Temurin).yaml
           val checkoutAt = yaml.indexOf(ActionPins.Defaults.checkout.unwrap)
           val sbtAt      = yaml.indexOf("sbt zipxPinCheck")
           assertTrue(
@@ -369,7 +370,9 @@ object PinFeedSpec extends ZIOSpecDefault:
         }
       },
       test("snapshot companion is default-branch push with contents write") {
-        val yaml       = PinSnapshotWorkflow.render(ActionPins.Defaults, "21", "ubuntu-latest", List("main")).yaml
+        val yaml = PinSnapshotWorkflow
+          .render(ActionPins.Defaults, "21", "ubuntu-latest", List("main"), JdkDistribution.Temurin)
+          .yaml
         val checkoutAt = yaml.indexOf(ActionPins.Defaults.checkout.unwrap)
         val sbtAt      = yaml.indexOf("sbt zipxPinSubmit")
         assertTrue(

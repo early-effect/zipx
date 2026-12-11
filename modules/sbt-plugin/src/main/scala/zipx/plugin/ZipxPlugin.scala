@@ -1219,6 +1219,7 @@ object ZipxPlugin extends AutoPlugin:
       cfg.cacheRehydrateTask,
       cfg.env ++ cfg.cacheRehydrateEnv ++ releaseLookup(extracted).env,
       pins,
+      cfg.jdkDistribution,
       cfg.sbtImage,
     )
 
@@ -1403,10 +1404,10 @@ object ZipxPlugin extends AutoPlugin:
           cfg.javaVersion,
           cfg.runnerOs,
           PinFeeds.hasUpdate(feeds),
+          cfg.jdkDistribution,
           lookup = releaseLookup(extracted),
           readPackages = readsGithubPackages(extracted),
           sbtImage = cfg.sbtImage,
-          jdkDistribution = cfg.jdkDistribution,
         )
       )
       writeCompanion(root, PinCheckWorkflow.DefaultPath, checkBody, log)
@@ -1417,8 +1418,8 @@ object ZipxPlugin extends AutoPlugin:
             cfg.javaVersion,
             cfg.runnerOs,
             cfg.pushBranches,
-            cfg.sbtImage,
             cfg.jdkDistribution,
+            cfg.sbtImage,
           )
         )
         writeCompanion(root, PinSnapshotWorkflow.DefaultPath, snapBody, log)
@@ -1433,10 +1434,10 @@ object ZipxPlugin extends AutoPlugin:
           cfg.javaVersion,
           cfg.runnerOs,
           PinFeeds.hasUpdate(feeds),
+          cfg.jdkDistribution,
           lookup = releaseLookup(extracted),
           readPackages = readsGithubPackages(extracted),
           sbtImage = cfg.sbtImage,
-          jdkDistribution = cfg.jdkDistribution,
         )
       )
       checkCompanion(root, PinCheckWorkflow.DefaultPath, expectedCheck, log)
@@ -1447,8 +1448,8 @@ object ZipxPlugin extends AutoPlugin:
             cfg.javaVersion,
             cfg.runnerOs,
             cfg.pushBranches,
-            cfg.sbtImage,
             cfg.jdkDistribution,
+            cfg.sbtImage,
           )
         )
         checkCompanion(root, PinSnapshotWorkflow.DefaultPath, expectedSnap, log)

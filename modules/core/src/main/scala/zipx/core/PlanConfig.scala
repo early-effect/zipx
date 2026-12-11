@@ -37,17 +37,21 @@ object JdkVersion extends Subtype[String]:
     else if input.matches(PlanText.VersionSegment) then true
     else s"invalid java version '$input': allowed characters are letters, digits and . _ - + @"
 
-/** An `actions/setup-java` `distribution` (`temurin`, `zulu`, `graalvm-community`).
-  *
-  * The action requires the input and has no default. Leaving [[zipx.core.ZipxSettings.jdkDistribution]] unset writes
-  * [[PlanConfig.DefaultJdkDistribution]].
+/** A JDK vendor `actions/setup-java` can install. `setupJava` is the action's `distribution` input. The action has no
+  * default for that input, so [[PlanConfig.DefaultJdkDistribution]] is always written.
   */
-type JdkDistribution = JdkDistribution.Type
-object JdkDistribution extends Subtype[String]:
-  override inline def validate(input: String): Boolean | String =
-    if input.isEmpty then "a JDK distribution must be non-empty"
-    else if input.matches(PlanText.KeySegment) then true
-    else s"invalid JDK distribution '$input': allowed characters are letters, digits and . _ -"
+enum JdkDistribution(val setupJava: String):
+  case Temurin    extends JdkDistribution("temurin")
+  case Zulu       extends JdkDistribution("zulu")
+  case Corretto   extends JdkDistribution("corretto")
+  case Liberica   extends JdkDistribution("liberica")
+  case Microsoft  extends JdkDistribution("microsoft")
+  case Semeru     extends JdkDistribution("semeru")
+  case Oracle     extends JdkDistribution("oracle")
+  case Dragonwell extends JdkDistribution("dragonwell")
+  case SapMachine extends JdkDistribution("sapmachine")
+  case GraalVm    extends JdkDistribution("graalvm")
+  case JetBrains  extends JdkDistribution("jetbrains")
 
 /** A `setup-node` `node-version`, `latest` and `lts` aliases included. Never part of a cache key. */
 type NodeVersion = NodeVersion.Type
@@ -154,7 +158,7 @@ object PlanConfig:
 
   val DefaultWorkflowName: WorkflowName       = WorkflowName("CI")
   val DefaultJdkVersion: JdkVersion           = JdkVersion("21")
-  val DefaultJdkDistribution: JdkDistribution = JdkDistribution("temurin")
+  val DefaultJdkDistribution: JdkDistribution = JdkDistribution.Temurin
   val DefaultRunnerOs: RunnerOs               = RunnerOs("ubuntu-latest")
 
   val DefaultVerifyCleanLabel: ExprLiteral = ExprLiteral("clean")

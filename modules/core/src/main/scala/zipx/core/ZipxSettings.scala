@@ -51,9 +51,7 @@ object ZipxSettings:
     SettingDef.setting(
       SettingName("zipxJdkDistribution"),
       PlanConfig.DefaultJdkDistribution,
-      SettingPurpose(
-        "actions/setup-java distribution written into generated setup steps. The action requires the input and has no default, so leaving this unset writes temurin."
-      ),
+      SettingPurpose("JDK vendor for generated actions/setup-java steps. zipxAgentEnv installs only Temurin."),
       Build,
     )
 
