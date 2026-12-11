@@ -286,8 +286,10 @@ The runner has the GitHub CLI. The image does not, until `Pin("sbt-image", "gh",
 and the Dockerfile does not install the client. Every Linux job container already receives `/var/run/docker.sock` from the runner. A job that
 publishes images also sets that mount. The image has the client, not a daemon. A container that must reach the test
 JVM belongs on that test's Docker network. `inContainer` is refused while this setting is on: the shared image is
-already the container. A job that sets its own `permissions` also gets `packages: read`, because that block does not
-inherit the token that can pull a private env image.
+already the container. The pull uses the job's effective permissions: its own block, or the workflow block when the
+job has none. A non-empty set that omits `packages` is copied onto the sbt job with `packages: read`, because that
+block does not inherit the token that can pull a private env image. No block at either level still inherits the repo
+token.
 
 A tool that is not an sbt output (a browser, a codegen CLI, a C toolchain) is a `zipxSbtImageLayers` entry, not a
 file under `target/` and not a path under `/home/sbtuser`. The snapshot does not keep `target/`, and the cache mount

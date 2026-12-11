@@ -4,6 +4,8 @@ import zipx.workflow.*
 import zio.*
 import zio.test.*
 
+import scala.collection.immutable.ListMap
+
 object SbtImageSpec extends ZIOSpecDefault:
 
   private val digest = "a" * 64
@@ -76,6 +78,12 @@ object SbtImageSpec extends ZIOSpecDefault:
       val output  = String(process.getInputStream.readAllBytes())
       (process.waitFor(), output)
     }
+
+  private def imagePlan(coursier: Boolean): SbtImagePlan =
+    val tools = if coursier then Seq(Pin("sbt-image", "cs", "2.1.26")) else Seq.empty
+    SbtImage
+      .resolve(JdkVersion("21"), Seq(imagePin(pin)) ++ tools, Nil, coursier = coursier, docker = false)
+      .fold(err => throw AssertionError(err), identity)
 
   private def resolve(extra: List[Pin], layers: Seq[SbtImageLayer]): Either[SbtImageError, SbtImagePlan] =
     SbtImage.resolve(JdkVersion("21"), imagePin(pin) :: extra, Nil, coursier = false, docker = false, layers)
@@ -303,6 +311,52 @@ object SbtImageSpec extends ZIOSpecDefault:
         wf.jobs("test").permissions.get("contents").contains("read"),
         wf.jobs("test").permissions.get("packages").contains("read"),
       )
+    },
+    test("a coverage job in a derived image can pull it when only the workflow sets permissions") {
+      val wf = CoverageWorkflow.plan(
+        Coverage.workflow(CoverageTrigger.Dispatch),
+        PlanConfig(sbtImage = Some(imagePlan(coursier = true))),
+      )
+      assertTrue(
+        wf.jobs("coverage").permissions.get("contents").contains("read"),
+        wf.jobs("coverage").permissions.get("packages").contains("read"),
+      )
+    },
+    test("an upstream image leaves a coverage job with no permissions block") {
+      val wf = CoverageWorkflow.plan(
+        Coverage.workflow(CoverageTrigger.Dispatch),
+        PlanConfig(sbtImage = Some(imagePlan(coursier = false))),
+      )
+      assertTrue(wf.jobs("coverage").permissions.isEmpty)
+    },
+    test("a derived image with no permissions block leaves the job block empty") {
+      val wf = Planner.plan(
+        GraphFixture(List(ModuleNode(ModuleId("core")))),
+        List(Capability.test),
+        PlanConfig(sbtImage = Some(imagePlan(coursier = true))),
+      )
+      assertTrue(wf.permissions.isEmpty, wf.jobs("test").permissions.isEmpty)
+    },
+    test("a workflow that already grants packages leaves the job block empty") {
+      val checkout = PlanConfig().actions.checkout
+      val wf       = SbtImageWorkflow.use(
+        Workflow(
+          name = "pin check",
+          on = Triggers(workflowDispatch = Some(WorkflowDispatch())),
+          permissions = ListMap("contents" -> "read", "packages" -> "write"),
+          jobs = ListMap(
+            "pin-check" -> Job(
+              name = Some("Check pin feeds"),
+              runsOn = List("ubuntu-latest"),
+              steps = List(Step(run = Some("sbt zipxPinCheck"))),
+            )
+          ),
+        ),
+        Some(imagePlan(coursier = true)),
+        checkout,
+        "ubuntu-latest",
+      )
+      assertTrue(wf.jobs("pin-check").permissions.isEmpty)
     },
     test("inContainer is refused while the shared image is on") {
       val plan = SbtImage
