@@ -202,7 +202,15 @@ approve pull requests](https://docs.github.com/en/repositories/managing-your-rep
 Do not loosen **Fork pull request workflows** to skip the banner.
 """,
       exampleValue {
-        PinCheckWorkflow.render(ActionPins.Defaults, "21", "ubuntu-latest", hasUpdate = true).yaml
+        PinCheckWorkflow
+          .render(
+            ActionPins.Defaults,
+            "21",
+            "ubuntu-latest",
+            hasUpdate = true,
+            jdkDistribution = JdkDistribution.Temurin,
+          )
+          .yaml
       }.assert(yaml =>
         assertTrue(
           yaml.contains("workflow_dispatch"),
@@ -285,7 +293,9 @@ leave a sha256 stale.
 Snapshot never runs on a PR.
 """,
       exampleValue {
-        PinSnapshotWorkflow.render(ActionPins.Defaults, "21", "ubuntu-latest", List("main")).yaml
+        PinSnapshotWorkflow
+          .render(ActionPins.Defaults, "21", "ubuntu-latest", List("main"), JdkDistribution.Temurin)
+          .yaml
       }.assert(yaml =>
         assertTrue(
           yaml.contains("sbt zipxPinSubmit"),

@@ -425,6 +425,7 @@ the public pin. With a derived Dockerfile, the agent builds that text. Plain job
               docker = true,
               rehydrate = SbtCommand.unsafeTask("Test/compile"),
               secretEnv = List("REGISTRY_TOKEN"),
+              jdk = JdkDistribution.Temurin,
               pins = Some(AgentPins(AgentPins.DefaultBase, AgentPins.DefaultDocker, AgentPins.DefaultSbtRunner)),
             )
           )
@@ -448,6 +449,7 @@ the public pin. With a derived Dockerfile, the agent builds that text. Plain job
               docker = true,
               rehydrate = SbtCommand.unsafeTask("Test/compile"),
               secretEnv = List("GITHUB_TOKEN"),
+              jdk = JdkDistribution.Temurin,
               toolchain = Some(
                 AgentImage(
                   upstream = image,

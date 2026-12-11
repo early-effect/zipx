@@ -47,6 +47,14 @@ object ZipxSettings:
       Build,
     )
 
+  val jdkDistribution: SettingDef[JdkDistribution] =
+    SettingDef.setting(
+      SettingName("zipxJdkDistribution"),
+      PlanConfig.DefaultJdkDistribution,
+      SettingPurpose("JDK vendor for generated actions/setup-java steps. zipxAgentEnv installs only Temurin."),
+      Build,
+    )
+
   val runnerOs: SettingDef[RunnerOs] =
     SettingDef.setting(
       SettingName("zipxRunnerOs"),
@@ -851,6 +859,7 @@ object ZipxSettings:
     workflowName,
     workflowPath,
     javaVersion,
+    jdkDistribution,
     runnerOs,
     scalaMatrix,
     matrixCollapse,

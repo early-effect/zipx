@@ -1,7 +1,7 @@
 package zipx.agent
 
 import zipx.core.EnvValue.secret
-import zipx.core.{CloudAgent, DepVersion, EnvValue, JdkVersion, Pin, PinFeedName, SbtCommand, SbtImage}
+import zipx.core.{CloudAgent, DepVersion, EnvValue, JdkDistribution, JdkVersion, Pin, PinFeedName, SbtCommand, SbtImage}
 import zio.test.*
 
 object CursorEnvSpec extends ZIOSpecDefault:
@@ -16,6 +16,7 @@ object CursorEnvSpec extends ZIOSpecDefault:
       docker = docker,
       rehydrate = SbtCommand.unsafeTask("Test/compile"),
       secretEnv = secrets,
+      jdk = JdkDistribution.Temurin,
       pins = Some(pins),
     )
 
@@ -23,6 +24,23 @@ object CursorEnvSpec extends ZIOSpecDefault:
     CursorEnv.render(env(docker, secrets))
 
   def spec = suite("CursorEnv")(
+    test(
+      "an Ubuntu agent installs Temurin and refuses any other distribution, so it never runs a different JDK than CI"
+    ) {
+      val others  = Gen.fromIterable(JdkDistribution.values.toList.filterNot(_ == JdkDistribution.Temurin))
+      val image   = AgentImage("sbtscala/scala-sbt:eclipse-temurin-21", None, None, None, None, Map.empty)
+      val temurin = CursorEnv.installScript(env(docker = false, Nil))
+      check(others) { jdk =>
+        val ubuntu  = CursorEnv.installScript(env(docker = false, Nil).copy(jdk = jdk))
+        val inImage =
+          CursorEnv.installScript(env(docker = false, Nil).copy(jdk = jdk, pins = None, toolchain = Some(image)))
+        assertTrue(
+          temurin.exists(_.contains("api.adoptium.net")),
+          ubuntu.left.exists(msg => msg.contains(jdk.setupJava) && msg.contains("JdkDistribution.Temurin")),
+          inImage.exists(!_.contains("api.adoptium.net")),
+        )
+      }
+    },
     test("environment.json names the Dockerfile beside it and does not widen the build context") {
       val json = files(docker = true).fold(identity, _.environmentJson)
       assertTrue(
@@ -223,6 +241,7 @@ object CursorEnvSpec extends ZIOSpecDefault:
           SbtCommand.unsafeTask("Test/compile"),
           env,
           Seq(image, cli, cs, leftover),
+          JdkDistribution.Temurin,
           Some(resolved),
         )
       }
@@ -232,6 +251,7 @@ object CursorEnvSpec extends ZIOSpecDefault:
           SbtCommand.unsafeTask("Test/compile"),
           env,
           Seq(image, cli, cs, fuse, ipt, suite, leftover),
+          JdkDistribution.Temurin,
           Some(resolved),
         )
       }
@@ -245,6 +265,7 @@ object CursorEnvSpec extends ZIOSpecDefault:
             SbtCommand.unsafeTask("Test/compile"),
             env,
             Seq(leftover),
+            JdkDistribution.Temurin,
             Some(resolved),
           )
         }

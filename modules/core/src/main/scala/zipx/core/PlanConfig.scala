@@ -37,6 +37,22 @@ object JdkVersion extends Subtype[String]:
     else if input.matches(PlanText.VersionSegment) then true
     else s"invalid java version '$input': allowed characters are letters, digits and . _ - + @"
 
+/** A JDK vendor `actions/setup-java` can install. `setupJava` is the action's `distribution` input. The action has no
+  * default for that input, so [[PlanConfig.DefaultJdkDistribution]] is always written.
+  */
+enum JdkDistribution(val setupJava: String):
+  case Temurin    extends JdkDistribution("temurin")
+  case Zulu       extends JdkDistribution("zulu")
+  case Corretto   extends JdkDistribution("corretto")
+  case Liberica   extends JdkDistribution("liberica")
+  case Microsoft  extends JdkDistribution("microsoft")
+  case Semeru     extends JdkDistribution("semeru")
+  case Oracle     extends JdkDistribution("oracle")
+  case Dragonwell extends JdkDistribution("dragonwell")
+  case SapMachine extends JdkDistribution("sapmachine")
+  case GraalVm    extends JdkDistribution("graalvm")
+  case JetBrains  extends JdkDistribution("jetbrains")
+
 /** A `setup-node` `node-version`, `latest` and `lts` aliases included. Never part of a cache key. */
 type NodeVersion = NodeVersion.Type
 object NodeVersion extends Subtype[String]:
@@ -108,6 +124,7 @@ final case class PlanConfig(
     workflowName: WorkflowName = PlanConfig.DefaultWorkflowName,
     scalaMatrix: Boolean = true,
     javaVersion: JdkVersion = PlanConfig.DefaultJdkVersion,
+    jdkDistribution: JdkDistribution = PlanConfig.DefaultJdkDistribution,
     runnerOs: RunnerOs = PlanConfig.DefaultRunnerOs,
     affected: AffectedMode = AffectedMode.AffectedOnPR,
     affectedOnPush: Boolean = false,
@@ -139,9 +156,10 @@ final case class PlanConfig(
 
 object PlanConfig:
 
-  val DefaultWorkflowName: WorkflowName = WorkflowName("CI")
-  val DefaultJdkVersion: JdkVersion     = JdkVersion("21")
-  val DefaultRunnerOs: RunnerOs         = RunnerOs("ubuntu-latest")
+  val DefaultWorkflowName: WorkflowName       = WorkflowName("CI")
+  val DefaultJdkVersion: JdkVersion           = JdkVersion("21")
+  val DefaultJdkDistribution: JdkDistribution = JdkDistribution.Temurin
+  val DefaultRunnerOs: RunnerOs               = RunnerOs("ubuntu-latest")
 
   val DefaultVerifyCleanLabel: ExprLiteral = ExprLiteral("clean")
   val DefaultCachePurgeLabel: ExprLiteral  = ExprLiteral("purge")

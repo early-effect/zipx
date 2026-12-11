@@ -140,6 +140,8 @@ object ZipxPlugin extends AutoPlugin:
     val WorkflowName = zipx.core.WorkflowName
     type JdkVersion = zipx.core.JdkVersion
     val JdkVersion = zipx.core.JdkVersion
+    type JdkDistribution = zipx.core.JdkDistribution
+    val JdkDistribution = zipx.core.JdkDistribution
     type RunnerOs = zipx.core.RunnerOs
     val RunnerOs = zipx.core.RunnerOs
 
@@ -393,6 +395,7 @@ object ZipxPlugin extends AutoPlugin:
     val zipxWorkflowName      = settingKey[WorkflowName](ZipxSettings.workflowName.description)
     val zipxWorkflowPath      = settingKey[String](ZipxSettings.workflowPath.description)
     val zipxJavaVersion       = settingKey[JdkVersion](ZipxSettings.javaVersion.description)
+    val zipxJdkDistribution   = settingKey[JdkDistribution](ZipxSettings.jdkDistribution.description)
     val zipxRunnerOs          = settingKey[RunnerOs](ZipxSettings.runnerOs.description)
     val zipxScalaMatrix       = settingKey[Boolean](ZipxSettings.scalaMatrix.description)
     val zipxMatrixCollapse    = settingKey[Map[CapabilityName, MatrixCollapse]](ZipxSettings.matrixCollapse.description)
@@ -514,6 +517,7 @@ object ZipxPlugin extends AutoPlugin:
     zipxCacheEpoch               := CacheEpoch.GitTags(),
     zipxWorkflowName             := PlanConfig.DefaultWorkflowName,
     zipxJavaVersion              := PlanConfig.DefaultJdkVersion,
+    zipxJdkDistribution          := PlanConfig.DefaultJdkDistribution,
     zipxRunnerOs                 := PlanConfig.DefaultRunnerOs,
     zipxScalaMatrix              := true,
     zipxMatrixCollapse           := Map.empty,
@@ -915,6 +919,7 @@ object ZipxPlugin extends AutoPlugin:
       scalaMatrix = read(zipxScalaMatrix, true),
       matrixCollapse = read(zipxMatrixCollapse, Map.empty),
       javaVersion = read(zipxJavaVersion, PlanConfig.DefaultJdkVersion),
+      jdkDistribution = read(zipxJdkDistribution, PlanConfig.DefaultJdkDistribution),
       runnerOs = read(zipxRunnerOs, PlanConfig.DefaultRunnerOs),
       affected = if read(zipxAffectedOnPR, true) then AffectedMode.AffectedOnPR else AffectedMode.Always,
       affectedOnPush = read(zipxAffectedOnPush, false),
@@ -1214,6 +1219,7 @@ object ZipxPlugin extends AutoPlugin:
       cfg.cacheRehydrateTask,
       cfg.env ++ cfg.cacheRehydrateEnv ++ releaseLookup(extracted).env,
       pins,
+      cfg.jdkDistribution,
       cfg.sbtImage,
     )
 
@@ -1398,6 +1404,7 @@ object ZipxPlugin extends AutoPlugin:
           cfg.javaVersion,
           cfg.runnerOs,
           PinFeeds.hasUpdate(feeds),
+          cfg.jdkDistribution,
           lookup = releaseLookup(extracted),
           readPackages = readsGithubPackages(extracted),
           sbtImage = cfg.sbtImage,
@@ -1411,6 +1418,7 @@ object ZipxPlugin extends AutoPlugin:
             cfg.javaVersion,
             cfg.runnerOs,
             cfg.pushBranches,
+            cfg.jdkDistribution,
             cfg.sbtImage,
           )
         )
@@ -1426,6 +1434,7 @@ object ZipxPlugin extends AutoPlugin:
           cfg.javaVersion,
           cfg.runnerOs,
           PinFeeds.hasUpdate(feeds),
+          cfg.jdkDistribution,
           lookup = releaseLookup(extracted),
           readPackages = readsGithubPackages(extracted),
           sbtImage = cfg.sbtImage,
@@ -1439,6 +1448,7 @@ object ZipxPlugin extends AutoPlugin:
             cfg.javaVersion,
             cfg.runnerOs,
             cfg.pushBranches,
+            cfg.jdkDistribution,
             cfg.sbtImage,
           )
         )

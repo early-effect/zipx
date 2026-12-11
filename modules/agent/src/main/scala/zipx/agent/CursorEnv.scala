@@ -1,7 +1,7 @@
 package zipx.agent
 
 import neotype.unwrap
-import zipx.core.{SbtCommand, SbtImage, ZipxCatalog}
+import zipx.core.{JdkDistribution, SbtCommand, SbtImage, ZipxCatalog}
 import zipx.shell.{
   Assign,
   Block,
@@ -44,6 +44,7 @@ final case class AgentEnv(
     docker: Boolean,
     rehydrate: SbtCommand,
     secretEnv: List[String],
+    jdk: JdkDistribution,
     pins: Option[AgentPins] = None,
     toolchain: Option[AgentImage] = None,
 )
@@ -246,12 +247,11 @@ object CursorEnv:
 
   def installScript(env: AgentEnv): Either[String, String] =
     for
-      checks <- secretChecks(env.secretEnv)
-      quoted <- quoteSbt(env.rehydrate.text)
+      checks  <- secretChecks(env.secretEnv)
+      quoted  <- quoteSbt(env.rehydrate.text)
+      archive <- if env.toolchain.isDefined then Right(None) else jdkArchive(env.jdk).map(Some(_))
     yield
-      val jdk =
-        if env.toolchain.isDefined then Nil
-        else jdkStep :: linkJdk :: linkBins
+      val jdk = archive.fold(Nil)(url => jdkStep(url) :: linkJdk :: linkBins)
       val ttl =
         if coursierInImage(env) then Nil
         else List(Assign(VarName("COURSIER_TTL"), Word.lit("0s"), Assign.Scope.Export))
@@ -329,7 +329,30 @@ object CursorEnv:
       Word.quoted("""/java.specification.version/ { gsub(/ /, "", $2); print $2 }"""),
     )
 
-  private def jdkStep: Command =
+  /** Temurin is the only vendor the installer is wired for. Writing it for another distribution would put the agent on
+    * a different JDK than CI.
+    */
+  private def jdkArchive(jdk: JdkDistribution): Either[String, Word] =
+    jdk match
+      case JdkDistribution.Temurin =>
+        Right(
+          Word.dquote(
+            Word.lit("https://api.adoptium.net/v3/binary/latest/"),
+            Word.vBraced("ZIPX_JAVA_VERSION"),
+            Word.lit("/ga/linux/"),
+            Word.vBraced("zipx_jarch"),
+            Word.lit("/jdk/hotspot/normal/eclipse?project=jdk"),
+          )
+        )
+      case JdkDistribution.Zulu | JdkDistribution.Corretto | JdkDistribution.Liberica | JdkDistribution.Microsoft |
+          JdkDistribution.Semeru | JdkDistribution.Oracle | JdkDistribution.Dragonwell | JdkDistribution.SapMachine |
+          JdkDistribution.GraalVm | JdkDistribution.JetBrains =>
+        Left(
+          s"zipx: zipxAgentEnv installs only Temurin, but zipxJdkDistribution is ${jdk.setupJava}. " +
+            "Set zipxJdkDistribution := JdkDistribution.Temurin or turn zipxAgentEnv off."
+        )
+
+  private def jdkStep(archive: Word): Command =
     If(
       ShTest.Executable(Word.lit("/opt/jdk/current/bin/java")),
       Block(
@@ -346,13 +369,13 @@ object CursorEnv:
               ),
             )
           ),
-          elseDo = Some(installJdk),
+          elseDo = Some(installJdk(archive)),
         ),
       ),
-      elseDo = Some(installJdk),
+      elseDo = Some(installJdk(archive)),
     )
 
-  private val installJdk: Block =
+  private def installJdk(archive: Word): Block =
     Block(
       Assign("zipx_arch", Word.subst(Exec("dpkg", Word.lit("--print-architecture")))),
       If(
@@ -379,13 +402,7 @@ object CursorEnv:
         Word.lit("-fsSL"),
         Word.lit("-o"),
         Word.lit("/tmp/zipx-jdk.tar.gz"),
-        Word.dquote(
-          Word.lit("https://api.adoptium.net/v3/binary/latest/"),
-          Word.vBraced("ZIPX_JAVA_VERSION"),
-          Word.lit("/ga/linux/"),
-          Word.vBraced("zipx_jarch"),
-          Word.lit("/jdk/hotspot/normal/eclipse?project=jdk"),
-        ),
+        archive,
       ),
       Exec("sudo", Word.lit("mkdir"), Word.lit("-p"), Word.lit("/opt/jdk/candidate")),
       Exec(
