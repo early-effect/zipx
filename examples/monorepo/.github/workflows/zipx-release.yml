@@ -37,6 +37,7 @@ jobs:
       - name: zipx sbt setup
         uses: ./.github/actions/zipx-sbt-setup
         with:
+          distribution: temurin
           java-version: "21"
           runner-os: ubuntu-latest
           cache-key-suffix: release

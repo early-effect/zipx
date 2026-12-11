@@ -26,9 +26,11 @@ object ZipxCompositesSpec extends ZIOSpecDefault:
         yaml.contains("actions/setup-java@") || yaml.contains(pins.setupJava.unwrap),
         yaml.contains("shell: bash"),
         yaml.contains("java-version:"),
-        yaml.contains(s"distribution: ${ZipxComposites.JdkDistribution}"),
-        yaml.contains("Zulu JDK major"),
-        !yaml.contains("distribution: temurin"),
+        yaml.contains("distribution: ${{ inputs.distribution }}"),
+        yaml.contains("default: temurin"),
+        yaml.contains("JDK major for actions/setup-java"),
+        !yaml.contains("zulu"),
+        !yaml.contains("Zulu"),
       )
     },
     test("input required flags are YAML booleans, which is what the action metadata schema accepts") {
@@ -77,6 +79,31 @@ object ZipxCompositesSpec extends ZIOSpecDefault:
         msg.contains(ZipxComposites.AwsLoginPath),
         msg.contains("unused"),
         msg.contains("zipxWorkflowGenerate"),
+      )
+    },
+    test("setup-java writes temurin unless the build sets another distribution") {
+      val default = ZipxComposites.sbtSetupStep(
+        PlanConfig(cacheEpoch = CacheEpoch.Fixed("1.0.0")),
+        JobId("test"),
+        None,
+        cacheMode = LocalCacheMode.Save,
+      )
+      val zulu = ZipxComposites.sbtSetupStep(
+        PlanConfig(cacheEpoch = CacheEpoch.Fixed("1.0.0"), jdkDistribution = JdkDistribution("zulu")),
+        JobId("test"),
+        None,
+        cacheMode = LocalCacheMode.Save,
+      )
+      val host     = SbtImageWorkflow.toolchain(pins, "21", "ubuntu-latest", "pin-check", None)
+      val hostZulu =
+        SbtImageWorkflow.toolchain(pins, "21", "ubuntu-latest", "pin-check", None, JdkDistribution("zulu"))
+      def distribution(steps: List[Step]) =
+        steps.find(_.name.contains("Setup JDK")).flatMap(_.`with`.get("distribution"))
+      assertTrue(
+        default.`with`.get("distribution").contains("temurin"),
+        zulu.`with`.get("distribution").contains("zulu"),
+        distribution(host).contains("temurin"),
+        distribution(hostZulu).contains("zulu"),
       )
     },
     test("sbtSetupStep points at the local composite") {

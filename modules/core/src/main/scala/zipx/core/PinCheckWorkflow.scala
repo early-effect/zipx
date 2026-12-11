@@ -26,6 +26,7 @@ object PinCheckWorkflow:
       lookup: RegistryCredentials = RegistryCredentials.Anonymous,
       readPackages: Boolean = false,
       sbtImage: Option[SbtImagePlan] = None,
+      jdkDistribution: JdkDistribution = PlanConfig.DefaultJdkDistribution,
   ): Workflow =
     val checkout =
       if hasUpdate then
@@ -34,7 +35,8 @@ object PinCheckWorkflow:
           `with` = CompanionAuth.checkoutWith,
         )
       else Step(uses = Some(pins.checkout))
-    val setup   = SbtImageWorkflow.toolchain(pins, javaVersion, runnerOs, "pin-check", sbtImage)
+    val setup =
+      SbtImageWorkflow.toolchain(pins, javaVersion, runnerOs, "pin-check", sbtImage, jdkDistribution)
     val check   = Step(name = Some("Check pin feeds"), run = Some("sbt zipxPinCheck"))
     val refresh = Step(
       name = Some("Refresh generated env"),
@@ -83,9 +85,12 @@ object PinCheckWorkflow:
       lookup: RegistryCredentials = RegistryCredentials.Anonymous,
       readPackages: Boolean = false,
       sbtImage: Option[SbtImagePlan] = None,
+      jdkDistribution: JdkDistribution = PlanConfig.DefaultJdkDistribution,
   ): Either[String, String] =
     Render
-      .render(plan(pins, javaVersion, runnerOs, hasUpdate, schedule, lookup, readPackages, sbtImage))
+      .render(
+        plan(pins, javaVersion, runnerOs, hasUpdate, schedule, lookup, readPackages, sbtImage, jdkDistribution)
+      )
       .map(ActionPinFile.annotateUses(_, pins))
 
   private def updatePrScript: Script =

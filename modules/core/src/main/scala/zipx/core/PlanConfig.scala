@@ -37,6 +37,18 @@ object JdkVersion extends Subtype[String]:
     else if input.matches(PlanText.VersionSegment) then true
     else s"invalid java version '$input': allowed characters are letters, digits and . _ - + @"
 
+/** An `actions/setup-java` `distribution` (`temurin`, `zulu`, `graalvm-community`).
+  *
+  * The action requires the input and has no default. Leaving [[zipx.core.ZipxSettings.jdkDistribution]] unset writes
+  * [[PlanConfig.DefaultJdkDistribution]].
+  */
+type JdkDistribution = JdkDistribution.Type
+object JdkDistribution extends Subtype[String]:
+  override inline def validate(input: String): Boolean | String =
+    if input.isEmpty then "a JDK distribution must be non-empty"
+    else if input.matches(PlanText.KeySegment) then true
+    else s"invalid JDK distribution '$input': allowed characters are letters, digits and . _ -"
+
 /** A `setup-node` `node-version`, `latest` and `lts` aliases included. Never part of a cache key. */
 type NodeVersion = NodeVersion.Type
 object NodeVersion extends Subtype[String]:
@@ -108,6 +120,7 @@ final case class PlanConfig(
     workflowName: WorkflowName = PlanConfig.DefaultWorkflowName,
     scalaMatrix: Boolean = true,
     javaVersion: JdkVersion = PlanConfig.DefaultJdkVersion,
+    jdkDistribution: JdkDistribution = PlanConfig.DefaultJdkDistribution,
     runnerOs: RunnerOs = PlanConfig.DefaultRunnerOs,
     affected: AffectedMode = AffectedMode.AffectedOnPR,
     affectedOnPush: Boolean = false,
@@ -139,9 +152,10 @@ final case class PlanConfig(
 
 object PlanConfig:
 
-  val DefaultWorkflowName: WorkflowName = WorkflowName("CI")
-  val DefaultJdkVersion: JdkVersion     = JdkVersion("21")
-  val DefaultRunnerOs: RunnerOs         = RunnerOs("ubuntu-latest")
+  val DefaultWorkflowName: WorkflowName       = WorkflowName("CI")
+  val DefaultJdkVersion: JdkVersion           = JdkVersion("21")
+  val DefaultJdkDistribution: JdkDistribution = JdkDistribution("temurin")
+  val DefaultRunnerOs: RunnerOs               = RunnerOs("ubuntu-latest")
 
   val DefaultVerifyCleanLabel: ExprLiteral = ExprLiteral("clean")
   val DefaultCachePurgeLabel: ExprLiteral  = ExprLiteral("purge")

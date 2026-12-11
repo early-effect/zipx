@@ -47,6 +47,16 @@ object ZipxSettings:
       Build,
     )
 
+  val jdkDistribution: SettingDef[JdkDistribution] =
+    SettingDef.setting(
+      SettingName("zipxJdkDistribution"),
+      PlanConfig.DefaultJdkDistribution,
+      SettingPurpose(
+        "actions/setup-java distribution written into generated setup steps. The action requires the input and has no default, so leaving this unset writes temurin."
+      ),
+      Build,
+    )
+
   val runnerOs: SettingDef[RunnerOs] =
     SettingDef.setting(
       SettingName("zipxRunnerOs"),
@@ -851,6 +861,7 @@ object ZipxSettings:
     workflowName,
     workflowPath,
     javaVersion,
+    jdkDistribution,
     runnerOs,
     scalaMatrix,
     matrixCollapse,

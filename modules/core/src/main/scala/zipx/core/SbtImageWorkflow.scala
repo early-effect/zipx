@@ -31,6 +31,7 @@ object SbtImageWorkflow:
       runnerOs: String,
       suffix: String,
       plan: Option[SbtImagePlan],
+      jdkDistribution: JdkDistribution = PlanConfig.DefaultJdkDistribution,
   ): List[Step] =
     plan match
       case None =>
@@ -38,11 +39,11 @@ object SbtImageWorkflow:
           Step(
             name = Some("Setup JDK"),
             uses = Some(pins.setupJava),
-            `with` = ListMap("distribution" -> ZipxComposites.JdkDistribution, "java-version" -> javaVersion),
+            `with` = ListMap("distribution" -> jdkDistribution, "java-version" -> javaVersion),
           ),
           Step(uses = Some(pins.setupSbt)),
         )
-      case Some(_) => List(bakedSetup(pins, javaVersion, runnerOs, suffix, plan))
+      case Some(_) => List(bakedSetup(pins, javaVersion, runnerOs, suffix, plan, jdkDistribution))
 
   private def bakedSetup(
       pins: ActionPins,
@@ -50,12 +51,19 @@ object SbtImageWorkflow:
       runnerOs: String,
       suffix: String,
       plan: Option[SbtImagePlan],
+      jdkDistribution: JdkDistribution,
   ): Step =
     val jdk = JdkVersion.make(javaVersion).fold(err => sys.error(s"zipx: $err"), identity)
     val os  = RunnerOs.make(runnerOs).fold(err => sys.error(s"zipx: $err"), identity)
     val id  = JobId.make(suffix).fold(err => sys.error(s"zipx: $err"), identity)
     ZipxComposites.sbtSetupStep(
-      PlanConfig(javaVersion = jdk, runnerOs = os, actions = pins, sbtImage = plan),
+      PlanConfig(
+        javaVersion = jdk,
+        jdkDistribution = jdkDistribution,
+        runnerOs = os,
+        actions = pins,
+        sbtImage = plan,
+      ),
       id,
       None,
       LocalCacheMode.Restore,

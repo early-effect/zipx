@@ -71,6 +71,7 @@ jobs:
       - name: zipx sbt setup
         uses: ./.github/actions/zipx-sbt-setup
         with:
+          distribution: temurin
           java-version: "25"
           runner-os: ubuntu-latest
           cache-key-suffix: cache-rehydrate
@@ -97,6 +98,7 @@ jobs:
       - name: zipx sbt setup
         uses: ./.github/actions/zipx-sbt-setup
         with:
+          distribution: temurin
           java-version: "25"
           runner-os: ubuntu-latest
           cache-key-suffix: test
@@ -170,6 +172,7 @@ jobs:
       - name: zipx sbt setup
         uses: ./.github/actions/zipx-sbt-setup
         with:
+          distribution: temurin
           java-version: "25"
           runner-os: ubuntu-latest
           cache-key-suffix: fmt
@@ -203,6 +206,7 @@ jobs:
       - name: zipx sbt setup
         uses: ./.github/actions/zipx-sbt-setup
         with:
+          distribution: temurin
           java-version: "25"
           runner-os: ubuntu-latest
           cache-key-suffix: workflow-check
@@ -236,6 +240,7 @@ jobs:
       - name: zipx sbt setup
         uses: ./.github/actions/zipx-sbt-setup
         with:
+          distribution: temurin
           java-version: "25"
           runner-os: ubuntu-latest
           cache-key-suffix: advisories
@@ -273,6 +278,7 @@ jobs:
       - name: zipx sbt setup
         uses: ./.github/actions/zipx-sbt-setup
         with:
+          distribution: temurin
           java-version: "25"
           runner-os: ubuntu-latest
           cache-key-suffix: modver-suggest
@@ -311,6 +317,7 @@ jobs:
       - name: zipx sbt setup
         uses: ./.github/actions/zipx-sbt-setup
         with:
+          distribution: temurin
           java-version: "25"
           runner-os: ubuntu-latest
           cache-key-suffix: modver-check
@@ -346,6 +353,7 @@ jobs:
       - name: zipx sbt setup
         uses: ./.github/actions/zipx-sbt-setup
         with:
+          distribution: temurin
           java-version: "25"
           runner-os: ubuntu-latest
           cache-key-suffix: scripted
@@ -398,6 +406,7 @@ jobs:
       - name: zipx sbt setup
         uses: ./.github/actions/zipx-sbt-setup
         with:
+          distribution: temurin
           java-version: "25"
           runner-os: ubuntu-latest
           cache-key-suffix: snapshots
@@ -427,6 +436,7 @@ jobs:
       - name: zipx sbt setup
         uses: ./.github/actions/zipx-sbt-setup
         with:
+          distribution: temurin
           java-version: "25"
           runner-os: ubuntu-latest
           cache-key-suffix: snapshots-pr

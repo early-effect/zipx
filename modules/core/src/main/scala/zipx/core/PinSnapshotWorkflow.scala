@@ -14,6 +14,7 @@ object PinSnapshotWorkflow:
       runnerOs: String,
       pushBranches: List[String],
       sbtImage: Option[SbtImagePlan] = None,
+      jdkDistribution: JdkDistribution = PlanConfig.DefaultJdkDistribution,
   ): Workflow =
     SbtImageWorkflow.use(
       Workflow(
@@ -26,7 +27,7 @@ object PinSnapshotWorkflow:
             runsOn = List(runnerOs),
             env = EnvValue.renderAll(SnapshotPins.ciEnv(Map.empty)),
             steps = List(Step(uses = Some(pins.checkout))) ++
-              SbtImageWorkflow.toolchain(pins, javaVersion, runnerOs, "pin-snapshot", sbtImage) ++
+              SbtImageWorkflow.toolchain(pins, javaVersion, runnerOs, "pin-snapshot", sbtImage, jdkDistribution) ++
               List(Step(name = Some("Submit dependency snapshot"), run = Some("sbt zipxPinSubmit"))),
           )
         ),
@@ -42,8 +43,9 @@ object PinSnapshotWorkflow:
       runnerOs: String,
       pushBranches: List[String],
       sbtImage: Option[SbtImagePlan] = None,
+      jdkDistribution: JdkDistribution = PlanConfig.DefaultJdkDistribution,
   ): Either[String, String] =
     Render
-      .render(plan(pins, javaVersion, runnerOs, pushBranches, sbtImage))
+      .render(plan(pins, javaVersion, runnerOs, pushBranches, sbtImage, jdkDistribution))
       .map(ActionPinFile.annotateUses(_, pins))
 end PinSnapshotWorkflow
