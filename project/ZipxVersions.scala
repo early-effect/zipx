@@ -12,22 +12,22 @@ object ZipxVersions extends zipx.ZipxVersions:
   val zipx: ShipGroup =
     ShipGroup("zipx", "0.23.0")("shell", "workflow", "core", "syntax", "cli", "central", "aws", "agent", "plugin")
 
-  val zio: Lib        = Lib("dev.zio", "zio", "2.1.26")
+  val zio: Lib        = Lib("dev.zio", "zio", "2.1.28")
   val zioTest: Lib    = zio.mod("zio-test").test
   val zioTestSbt: Lib = zio.mod("zio-test-sbt").test
-  val zioJson: Lib    = Lib("dev.zio", "zio-json", "1.1.0")
-  val mimaCore: Lib   = Lib("com.typesafe", "mima-core", "1.1.5")
+  val zioJson: Lib    = Lib("dev.zio", "zio-json", "1.1.3")
+  val mimaCore: Lib   = Lib("com.typesafe", "mima-core", "1.2.1")
   // sbt bundles a shaded copy whose TASTy still names coursier.*, so the plugin compiles against its own. The plexus
   // archive stack is cache extraction, which resolution never uses; sbt drops it too.
-  val coursier: Lib = Lib("io.get-coursier", "coursier", "2.1.26").excluding(
+  val coursier: Lib = Lib("io.get-coursier", "coursier", "2.1.27").excluding(
     ZipxExclude.org("org.codehaus.plexus", "plexus-archiver"),
     ZipxExclude.org("org.codehaus.plexus", "plexus-container-default"),
   )
-  val zioBlocks: Lib      = Lib("dev.zio", "zio-blocks-schema", "0.0.51")
+  val zioBlocks: Lib      = Lib("dev.zio", "zio-blocks-schema", "0.0.58")
   val zioBlocksYaml: Lib  = zioBlocks.mod("zio-blocks-schema-yaml")
-  val neotype: Lib        = Lib("io.github.kitlangton", "neotype", "0.7.0")
+  val neotype: Lib        = Lib("io.github.kitlangton", "neotype", "0.7.2")
   val testcontainers: Lib = Lib("org.testcontainers", "testcontainers", "2.0.5").java.test
-  val slf4jSimple: Lib    = Lib("org.slf4j", "slf4j-simple", "2.0.18").java.test
+  val slf4jSimple: Lib    = Lib("org.slf4j", "slf4j-simple", "2.0.20").java.test
 
   val specular: Lib        = Lib("rocks.earlyeffect", "specular-core", "0.18.1")
   val specularMermoid: Lib = specular.mod("specular-mermoid")
@@ -36,26 +36,26 @@ object ZipxVersions extends zipx.ZipxVersions:
   val specularTheme: Lib   = specular.mod("early-effect-docs-theme").test
 
   val scalafmt: Plugin       = Plugin("org.scalameta", "sbt-scalafmt", "2.6.2")
-  val pgp: Plugin            = Plugin("com.github.sbt", "sbt-pgp", "2.3.2")
-  val specularPlugin: Plugin = Plugin("rocks.earlyeffect", "sbt-specular", "0.18.1")
-  val scalajs: Plugin        = Plugin("org.scala-js", "sbt-scalajs", "1.22.0")
+  val pgp: Plugin            = Plugin("com.github.sbt", "sbt-pgp", "2.4.0")
+  val specularPlugin: Plugin = Plugin("rocks.earlyeffect", "sbt-specular", "0.22.0")
+  val scalajs: Plugin        = Plugin("org.scala-js", "sbt-scalajs", "1.23.0")
   val remoteCache: Plugin    =
-    Plugin("org.scala-sbt", "sbt-remote-cache", "2.1.2").excluding(ZipxExclude.org("org.scala-sbt"))
+    Plugin("org.scala-sbt", "sbt-remote-cache", "2.1.3").excluding(ZipxExclude.org("org.scala-sbt"))
 
   val checkout: Action =
     Action("actions/checkout", "v7.0.1", sha = "3d3c42e5aac5ba805825da76410c181273ba90b1")
   val setupJava: Action =
-    Action("actions/setup-java", "v5.7.0", sha = "b6effb05e454b25005698d916606bdc6ffcbf961")
+    Action("actions/setup-java", "v6.3.0", sha = "d1374f8ac74474200d16ef8ecee22c7ae7a51880")
   val setupSbt: Action =
-    Action("sbt/setup-sbt", "v1.5.8", sha = "c7d2d6258b4bd0d3ec5129e6b3453199d3c79729")
+    Action("sbt/setup-sbt", "v1.6.1", sha = "9491e4c02f17d1c7117b88ca1d882a6eb61c1895")
   val setupNode: Action =
-    Action("actions/setup-node", "v7.0.0", sha = "820762786026740c76f36085b0efc47a31fe5020")
+    Action("actions/setup-node", "v7.2.0", sha = "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce")
   val cache: Action =
     Action("actions/cache", "v6.1.0", sha = "55cc8345863c7cc4c66a329aec7e433d2d1c52a9")
   val uploadArtifact: Action =
-    Action("actions/upload-artifact", "v7.0.1", sha = "043fb46d1a93c77aae656e7c1c64a875d1fc6a0a")
+    Action("actions/upload-artifact", "v7.0.2", sha = "cf430e030ddbb5b0abf93d22962f4752f3646cd9")
   val downloadArtifact: Action =
-    Action("actions/download-artifact", "v8.0.1", sha = "3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c")
+    Action("actions/download-artifact", "v8.0.2", sha = "9000827ccba6bdab643e8b6fd33ac0654aef8333")
   val awsCredentials: Action =
     Action(
       "aws-actions/configure-aws-credentials",
@@ -63,14 +63,14 @@ object ZipxVersions extends zipx.ZipxVersions:
       sha = "e6de054238d6b7531b4efff3b6587d9aade6a06c",
     )
   val ecrLogin: Action =
-    Action("aws-actions/amazon-ecr-login", "v2.1.7", sha = "03f1aad4c6c7ffd436567f42f9384779290529bd")
+    Action("aws-actions/amazon-ecr-login", "v2.2.1", sha = "4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47")
   val setupCoursier: Action =
-    Action("coursier/setup-action", "v3.0.2", sha = "9b7939bf01fd1185ce2babe16135168361bf2c62")
+    Action("coursier/setup-action", "v3.1.1", sha = "6eefb29fad2c9de9f52a5f2cef1154195c9d4609")
 
   val ubuntu: Pin =
-    Pin("agent-base", "ubuntu", "sha256:68ee22004a9109b44973313b02ff7b1de250f1de0f5ecb628d73f579aaff33ac")
+    Pin("agent-base", "ubuntu", "sha256:2cdbdced2e493da98397988c0b9d4da21e8d4e4294a9bda51ee17d2df95e246a")
   val dockerCe: Pin  = Pin("agent-docker", "docker-ce", "5:28.5.2-1~ubuntu.24.04~noble")
-  val sbtRunner: Pin = Pin("agent-sbt", "sbt-runner", "2.0.7")
+  val sbtRunner: Pin = Pin("agent-sbt", "sbt-runner", "2.1.3")
 
   val commonScalacOptions: Seq[String] = Seq(
     "-deprecation",
