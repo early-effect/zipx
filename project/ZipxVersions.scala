@@ -68,9 +68,9 @@ object ZipxVersions extends zipx.ZipxVersions:
     Action("coursier/setup-action", "v3.0.2", sha = "9b7939bf01fd1185ce2babe16135168361bf2c62")
 
   val ubuntu: Pin =
-    Pin("agent-base", "ubuntu", "sha256:68ee22004a9109b44973313b02ff7b1de250f1de0f5ecb628d73f579aaff33ac")
+    Pin("agent-base", "ubuntu", "sha256:2cdbdced2e493da98397988c0b9d4da21e8d4e4294a9bda51ee17d2df95e246a")
   val dockerCe: Pin  = Pin("agent-docker", "docker-ce", "5:28.5.2-1~ubuntu.24.04~noble")
-  val sbtRunner: Pin = Pin("agent-sbt", "sbt-runner", "2.0.7")
+  val sbtRunner: Pin = Pin("agent-sbt", "sbt-runner", "2.1.3")
 
   val commonScalacOptions: Seq[String] = Seq(
     "-deprecation",
