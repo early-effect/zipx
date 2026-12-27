@@ -52,23 +52,23 @@ runs:
   steps:
     - name: Setup JDK
       if: inputs.baked-toolchain != 'true'
-      uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
       with:
         distribution: ${{ inputs.distribution }}
         java-version: ${{ inputs.java-version }}
         check-latest: "true"
     - if: inputs.baked-toolchain != 'true'
-      uses: sbt/setup-sbt@c7d2d6258b4bd0d3ec5129e6b3453199d3c79729 # v1.5.8
+      uses: sbt/setup-sbt@9491e4c02f17d1c7117b88ca1d882a6eb61c1895 # v1.6.1
       with:
         disk-cache: ${{ inputs.sbt-disk-cache }}
     - name: Setup Coursier
       if: inputs.baked-toolchain != 'true' && inputs.coursier == 'true'
-      uses: coursier/setup-action@9b7939bf01fd1185ce2babe16135168361bf2c62 # v3.0.2
+      uses: coursier/setup-action@6eefb29fad2c9de9f52a5f2cef1154195c9d4609 # v3.1.1
       with:
         apps: cs
     - name: Setup Node
       if: inputs.baked-toolchain != 'true' && inputs.node-version != ''
-      uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: ${{ inputs.node-version }}
     - name: Resolve cache epoch
